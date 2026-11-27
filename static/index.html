@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriCast AI — Live Kisan Crop Price &amp; Selection Portal</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- PERSISTENT TOP UTILITY BAR (LANGUAGE, ACCESSIBILITY, LIVE STATUS) -->
+  <div class="utility-bar">
+    <div class="utility-inner">
+      <div class="utility-left">
+        <span class="pulse-dot"></span>
+        <span id="dataset-badge">Loading live agricultural market feed...</span>
+      </div>
+      <div class="utility-right">
+        <div class="font-controls" aria-label="Text Size">
+          <button type="button" class="font-btn" data-size="sm" title="Smaller text">A-</button>
+          <button type="button" class="font-btn active" data-size="md" title="Default text">A</button>
+          <button type="button" class="font-btn" data-size="lg" title="Larger text">A+</button>
+        </div>
+        <div class="lang-box">
+          <span aria-hidden="true">&#2309;/A</span>
+          <label for="lang-select" data-i18n="langLabel">Language</label>
+          <select id="lang-select" aria-label="Select Language"></select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LANDING SCREEN (START PAGE) ================= -->
+  <div id="landing-screen" class="landing-screen active">
+    <header class="landing-header">
+      <div class="landing-header-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 21V9" />
+              <path d="M12 13C12 8.5 16 5.5 20.5 5.5C20.5 10 17.5 13 12 13Z" />
+              <path d="M12 16C12 11.5 8 8.5 3.5 8.5C3.5 13 6.5 16 12 16Z" />
+              <path d="M4 21H20" />
+            </svg>
+          </div>
+          <div>
+            <h1 data-i18n="appTitle">AgriCast AI — Kisan Crop &amp; Mandi Advisor</h1>
+            <p class="subtitle" data-i18n="appSub">Smart Mandi Price Forecast, Weather Trends &amp; Profit Calculator for Farmers</p>
+          </div>
+        </div>
+
+        <button type="button" class="btn-enter-portal" id="enter-portal-btn">
+          <span data-i18n-nav="enterDashboard">Open Kisan Dashboard</span> &rarr;
+        </button>
+      </div>
+    </header>
+
+    <!-- LIVE SCROLLING MANDI TICKER -->
+    <div class="ticker-bar" aria-label="Live Mandi Rates">
+      <div class="ticker-badge">
+        <span class="pulse-dot pulse-amber"></span>
+        <span data-i18n-land="liveTickerBadge">LIVE MANDI PULSE</span>
+      </div>
+      <div class="ticker-viewport">
+        <div class="ticker-track" id="mandi-ticker-track"></div>
+      </div>
+    </div>
+
+    <!-- ANIMATED HERO SLIDESHOW -->
+    <section class="hero-slideshow" id="hero-slideshow" aria-label="Featured Agricultural Highlights">
+      <div class="slides-stage" id="slides-stage"></div>
+      <div class="hero-particles" id="hero-particles" aria-hidden="true"></div>
+
+      <div class="hero-overlay-grid">
+        <div class="hero-copy" id="hero-slide-copy">
+          <span class="slide-tag" id="slide-tag">AgriCast AI</span>
+          <h2 class="slide-title" id="slide-title">Predict Mandi Prices Before You Sow</h2>
+          <p class="slide-sub" id="slide-subtitle">Multi-model AI price forecasts, seasonal trends, and profit calculators tailored for Indian farmers.</p>
+          <div class="hero-ctas">
+            <button type="button" class="btn-hero-primary" id="cta-home">
+              &#127968; <span data-i18n-nav="enterDashboard">Open Kisan Dashboard</span> &rarr;
+            </button>
+            <button type="button" class="btn-hero-glass" id="cta-recommend">
+              &#127806; <span data-i18n-land="ctaRecommend">Find Best Crop &amp; Profit</span>
+            </button>
+            <button type="button" class="btn-hero-glass" id="cta-forecast">
+              &#128200; <span data-i18n-land="ctaForecast">Check Mandi Forecast</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-live-stats">
+          <div class="glass-stat">
+            <strong class="count-num" data-count="4150" data-suffix="+">4,150+</strong>
+            <span data-i18n-land="statRecords">Market &amp; Weather Records</span>
+          </div>
+          <div class="glass-stat">
+            <strong class="count-num" data-count="10" data-suffix="">10</strong>
+            <span data-i18n-land="statCrops">Major Indian Crops</span>
+          </div>
+          <div class="glass-stat">
+            <strong class="count-num" data-count="5" data-suffix="">5</strong>
+            <span data-i18n-land="statHubs">Regional Mandi Hubs</span>
+          </div>
+          <div class="glass-stat">
+            <strong class="count-num" data-count="6" data-suffix="">6</strong>
+            <span data-i18n-land="statLangs">Indian Languages</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="slide-nav slide-prev" id="slide-prev" aria-label="Previous slide">&#10094;</button>
+      <button type="button" class="slide-nav slide-next" id="slide-next" aria-label="Next slide">&#10095;</button>
+      <div class="slide-dots" id="slide-dots"></div>
+      <div class="slide-progress-track"><div class="slide-progress-fill" id="slide-progress"></div></div>
+    </section>
+
+    <!-- 4-PILLAR QUICK LAUNCH STRIP -->
+    <section class="quick-strip">
+      <div class="quick-strip-inner">
+        <div class="quick-cards">
+          <button type="button" class="quick-card pop-anim pop-up pop-delay-1" data-jump-view="prices">
+            <div class="qc-icon qc-blue">&#128200;</div>
+            <div>
+              <h3 data-i18n-land="card1Title">1. Crop Price Prediction</h3>
+              <p data-i18n-land="card1Desc">See 3 to 12 month mandi rate forecasts with likely high-low range.</p>
+            </div>
+          </button>
+          <button type="button" class="quick-card pop-anim pop-up pop-delay-2" data-jump-view="weather">
+            <div class="qc-icon qc-teal">&#127783;&#65039;</div>
+            <div>
+              <h3 data-i18n-land="card2Title">2. Weather &amp; Monsoon Fit</h3>
+              <p data-i18n-land="card2Desc">Analyze rainfall, temperature, and best selling months.</p>
+            </div>
+          </button>
+          <button type="button" class="quick-card pop-anim pop-up pop-delay-3" data-jump-view="crops">
+            <div class="qc-icon qc-green">&#127806;</div>
+            <div>
+              <h3 data-i18n-land="card3Title">3. Crop Ranking &amp; Profit</h3>
+              <p data-i18n-land="card3Desc">Compare revenue, cultivation cost, net profit, and MSP protection.</p>
+            </div>
+          </button>
+          <button type="button" class="quick-card pop-anim pop-up pop-delay-4" data-jump-view="alerts">
+            <div class="qc-icon qc-amber">&#128276;</div>
+            <div>
+              <h3 data-i18n-nav="alerts">Alerts &amp; Market Signals</h3>
+              <p data-i18n-nav="alertsSub">Real-time actionable warnings and market opportunities for your region.</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT THE WEBSITE (PROBLEM vs SOLUTION) -->
+    <section class="landing-section about-section" id="about-section">
+      <div class="landing-container">
+        <div class="about-header pop-anim pop-up">
+          <span class="section-badge" data-i18n-about="aboutBadge">ABOUT THE PLATFORM</span>
+          <h2 data-i18n-about="aboutTitle">Why Farmers Need Data-Driven Crop &amp; Price Intelligence</h2>
+          <p data-i18n-about="aboutBody">Every sowing season, farmers face sudden mandi price drops, unpredictable monsoon shifts, and rising seed/fertilizer costs. Relying solely on guesswork or last year's rates often leads to oversupply gluts and income loss. Our platform combines multi-year historical market data, local weather trends, seasonal demand cycles, and MSP protection into clear, practical guidance before you plant.</p>
+        </div>
+
+        <div class="compare-two-grid">
+          <div class="compare-box compare-problem pop-anim pop-left">
+            <h3>&#9888;&#65039; <span data-i18n-about="probTitle">Without Market Intelligence</span></h3>
+            <ul>
+              <li data-i18n-about="prob1">Planting based only on last season's high price causes harvest gluts</li>
+              <li data-i18n-about="prob2">Sudden rainfall or heat stress damages yield and disrupts income</li>
+              <li data-i18n-about="prob3">Selling perishable produce at harvest lows without price timing</li>
+            </ul>
+          </div>
+          <div class="compare-box compare-solution pop-anim pop-right pop-delay-1">
+            <h3>&#9989; <span data-i18n-about="solTitle">With Our Intelligent System</span></h3>
+            <ul>
+              <li data-i18n-about="sol1">AI forecasts harvest-month mandi rates 3–12 months ahead</li>
+              <li data-i18n-about="sol2">Matches crops to your soil, irrigation, and monsoon forecast</li>
+              <li data-i18n-about="sol3">Estimates net profit/acre &amp; suggests a safer 2-crop split</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS IN 3 STEPS -->
+    <section class="landing-section steps-section">
+      <div class="landing-container">
+        <h2 class="section-center-title pop-anim pop-up" data-i18n-about="howTitle">How It Works in 3 Simple Steps</h2>
+        <div class="steps-grid">
+          <div class="step-card pop-anim pop-zoom pop-delay-1">
+            <div class="step-num">01</div>
+            <h3 data-i18n-about="step1Title">1. Enter Farm Details</h3>
+            <p data-i18n-about="step1Desc">Pick your region, sowing month, land size, soil type, and water source.</p>
+          </div>
+          <div class="step-card pop-anim pop-zoom pop-delay-2">
+            <div class="step-num">02</div>
+            <h3 data-i18n-about="step2Title">2. Analyze Prices &amp; Weather</h3>
+            <p data-i18n-about="step2Desc">Our ensemble AI models evaluate 5+ years of mandi prices, rain, and demand.</p>
+          </div>
+          <div class="step-card pop-anim pop-zoom pop-delay-3">
+            <div class="step-num">03</div>
+            <h3 data-i18n-about="step3Title">3. Choose Best Profit Plan</h3>
+            <p data-i18n-about="step3Desc">Compare net profit per acre, MSP safety, and optimal selling months.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUPPORTED CROPS & MANDI HUBS -->
+    <section class="landing-section coverage-section">
+      <div class="landing-container">
+        <div class="about-header pop-anim pop-up">
+          <h2 data-i18n-about="coverageTitle">Crops &amp; Regional Mandi Hubs Covered</h2>
+          <p data-i18n-about="coverageSub">Tap any crop or mandi hub below to jump directly into live price forecasts.</p>
+        </div>
+        <div class="coverage-grid">
+          <div class="coverage-box pop-anim pop-left">
+            <h4 data-i18n-about="cropsLabel">10 Major Crops (Kharif, Rabi &amp; Zaid)</h4>
+            <div id="landing-crops-chips" class="chip-cloud"></div>
+          </div>
+          <div class="coverage-box pop-anim pop-right pop-delay-1">
+            <h4 data-i18n-about="regionsLabel">5 Regional Agricultural Mandi Hubs</h4>
+            <div id="landing-regions-chips" class="chip-cloud"></div>
+          </div>
+        </div>
+
+        <div class="cta-banner pop-anim pop-zoom">
+          <div>
+            <h2 data-i18n-about="ctaBannerTitle">Ready to Plan Your Next Sowing Season with Confidence?</h2>
+            <p data-i18n-about="ctaBannerSub">Explore live price predictions, weather what-if simulations, and custom profit reports in 6 Indian languages.</p>
+          </div>
+          <button type="button" class="btn-hero-primary" id="cta-banner-enter">
+            <span data-i18n-nav="enterDashboard">Open Kisan Dashboard</span> &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <p data-i18n-about="footerText">Built for Problem #9: Intelligent Crop Price Prediction and Forecasting for Crop Selection</p>
+    </footer>
+  </div>
+
+  <!-- ================= MAIN APP SHELL (SIDEBAR + WORKSPACE) ================= -->
+  <div id="app-shell" class="app-shell">
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Main Navigation">
+      <div class="sidebar-top">
+        <div class="sidebar-brand" id="sidebar-brand-home" title="Back to Landing Page" style="cursor:pointer;">
+          <div class="brand-mark-sm">&#127806;</div>
+          <div class="sidebar-brand-text">
+            <strong>AgriCast AI</strong>
+            <small>Kisan Portal</small>
+          </div>
+        </div>
+        <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Toggle Sidebar">&#9776;</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="side-link active" data-view="home">
+          <span class="side-icon">&#127968;</span>
+          <span class="side-label" data-i18n-nav="home">Home</span>
+        </button>
+        <button type="button" class="side-link" data-view="crops">
+          <span class="side-icon">&#127806;</span>
+          <span class="side-label" data-i18n-nav="crops">Crops &amp; Profit</span>
+        </button>
+        <button type="button" class="side-link" data-view="soil">
+          <span class="side-icon">&#129704;</span>
+          <span class="side-label" data-i18n-nav="soil">Soil Guide</span>
+        </button>
+        <button type="button" class="side-link" data-view="weather">
+          <span class="side-icon">&#127783;&#65039;</span>
+          <span class="side-label" data-i18n-nav="weather">Weather &amp; What-If</span>
+        </button>
+        <button type="button" class="side-link" data-view="prices">
+          <span class="side-icon">&#128200;</span>
+          <span class="side-label" data-i18n-nav="prices">Price Trends</span>
+        </button>
+        <button type="button" class="side-link" data-view="reports">
+          <span class="side-icon">&#128240;</span>
+          <span class="side-label" data-i18n-nav="reports">News &amp; Reports</span>
+        </button>
+        <button type="button" class="side-link" data-view="alerts">
+          <span class="side-icon">&#128276;</span>
+          <span class="side-label" data-i18n-nav="alerts">Alerts</span>
+          <span class="side-badge" id="alerts-count-badge">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="side-link side-back-btn" id="back-to-landing-btn">
+          <span class="side-icon">&#8592;</span>
+          <span class="side-label" data-i18n-nav="backToLanding">Landing Showcase</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="app-main-wrap">
+      <header class="app-topbar">
+        <div class="app-topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu">&#9776;</button>
+          <div>
+            <h2 id="view-page-title" data-i18n-nav="homeTitle">Farmer Home Overview</h2>
+            <p id="view-page-sub" class="muted" data-i18n-nav="homeSub">Your farm's top crop pick, profit comparison, and live market alerts at a glance.</p>
+          </div>
+        </div>
+        <div class="app-topbar-actions">
+          <span id="active-farm-pill" class="pill pill-good">North Plains &bull; Nov</span>
+          <button type="button" class="btn-back-landing" id="topbar-landing-btn">
+            &#8592; <span data-i18n-nav="backToLanding">Landing Showcase</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="app-content">
+        <!-- VIEW 1: HOME OVERVIEW -->
+        <section id="view-home" class="view-panel active">
+          <div id="home-hero-slot" class="hero-card card">
+            <div class="loading-placeholder">Loading farm overview...</div>
+          </div>
+
+          <div class="home-quick-grid">
+            <button type="button" class="mini-nav-card" data-jump-view="crops">
+              <span>&#127806;</span>
+              <div><strong data-i18n-nav="crops">Crops &amp; Profit</strong><small>Adjust farm inputs &amp; 2-crop split</small></div>
+            </button>
+            <button type="button" class="mini-nav-card" data-jump-view="soil">
+              <span>&#129704;</span>
+              <div><strong data-i18n-nav="soil">Soil Guide</strong><small>Match crops to your soil</small></div>
+            </button>
+            <button type="button" class="mini-nav-card" data-jump-view="weather">
+              <span>&#127783;&#65039;</span>
+              <div><strong data-i18n-nav="weather">Weather &amp; What-If</strong><small>Monsoon &amp; heatwave simulator</small></div>
+            </button>
+            <button type="button" class="mini-nav-card" data-jump-view="prices">
+              <span>&#128200;</span>
+              <div><strong data-i18n-nav="prices">Price Trends</strong><small>Mandi forecasts &amp; best sell month</small></div>
+            </button>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header-inline">
+                <div>
+                  <h3 data-i18n="profitChartTitle">Crop Profit Comparison (Revenue vs Cost vs Net Profit per Acre)</h3>
+                  <p class="muted" data-i18n="profitChartSub">Green bar = Net Profit you take home after subtracting farming cost.</p>
+                </div>
+                <div class="legend-inline">
+                  <span class="leg-item"><i class="dot dot-rev"></i><span data-i18n="legRevenue">Total Revenue</span></span>
+                  <span class="leg-item"><i class="dot dot-cost"></i><span data-i18n="legCost">Farming Cost</span></span>
+                  <span class="leg-item"><i class="dot dot-fc"></i><span data-i18n="legProfit">Net Profit</span></span>
+                </div>
+              </div>
+              <div id="profit-compare-svg" class="svg-wrap-sm"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header-inline">
+                <div>
+                  <h3 data-i18n-nav="alerts">Alerts</h3>
+                  <p class="muted" data-i18n-nav="alertsSub">Key market &amp; weather signals right now.</p>
+                </div>
+                <button type="button" class="btn-sm" data-jump-view="alerts">View All</button>
+              </div>
+              <div id="home-alerts-preview" class="alerts-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: CROPS & PROFIT ADVISOR -->
+        <section id="view-crops" class="view-panel">
+          <div class="grid-advisor">
+            <aside class="card form-card">
+              <div class="card-header">
+                <h2 data-i18n="formTitle">Tell Us About Your Farm</h2>
+                <p class="muted" data-i18n="formSub">Select your region, sowing month, land, and water to find the best crops.</p>
+              </div>
+
+              <form id="advisor-form" class="stack">
+                <label class="field">
+                  <span data-i18n="lblRegion">Your Region / Mandi Area</span>
+                  <select id="adv-region" name="region"></select>
+                </label>
+
+                <div class="field-row">
+                  <label class="field">
+                    <span data-i18n="lblMonth">When Will You Sow?</span>
+                    <select id="adv-month" name="sowing_month"></select>
+                  </label>
+                  <label class="field">
+                    <span data-i18n="lblAcres">Farm Size (Acres)</span>
+                    <input id="adv-acres" name="land_acres" type="number" min="0.5" max="500" step="0.5" value="5" />
+                  </label>
+                </div>
+
+                <label class="field">
+                  <span data-i18n="lblSoil">Your Soil Type</span>
+                  <select id="adv-soil" name="soil_type"></select>
+                </label>
+
+                <label class="field">
+                  <span data-i18n="lblWater">Water / Irrigation Available</span>
+                  <select id="adv-water" name="water_availability"></select>
+                </label>
+
+                <label class="field">
+                  <span data-i18n="lblRisk">Income Priority</span>
+                  <select id="adv-risk" name="risk_tolerance"></select>
+                </label>
+
+                <button type="submit" class="btn btn-primary btn-lg" id="adv-submit" data-i18n="btnAnalyze">
+                  Show Best Crops &amp; Profit
+                </button>
+              </form>
+            </aside>
+
+            <div class="stack-lg">
+              <div id="advisor-hero" class="hero-card card"></div>
+
+              <div id="portfolio-card" class="card">
+                <div class="card-header-inline">
+                  <div>
+                    <h3 data-i18n="portfolioTitle">Smart 2-Crop Split (Safer Income Plan)</h3>
+                    <p class="muted" id="portfolio-subtitle" data-i18n="portfolioSub"></p>
+                  </div>
+                  <div class="portfolio-kpis" id="portfolio-kpis"></div>
+                </div>
+                <div id="portfolio-visual" class="portfolio-visual"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header-inline">
+                  <div>
+                    <h3 data-i18n="allCropsTitle">All Crops Ranked for Your Farm</h3>
+                    <p class="muted" data-i18n="allCropsSub">Tap any crop to read simple advice or check its price forecast.</p>
+                  </div>
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="filter-in-season" checked />
+                    <span data-i18n="inSeasonOnly">Only show crops right for this sowing month</span>
+                  </label>
+                </div>
+
+                <div class="table-wrap">
+                  <table class="data-table" id="recommendations-table">
+                    <thead>
+                      <tr>
+                        <th data-i18n="colRank">Rank</th>
+                        <th data-i18n="colCrop">Crop</th>
+                        <th data-i18n="colHarvest">Harvest</th>
+                        <th data-i18n="colPrice">Est. Rate</th>
+                        <th data-i18n="colRevenue">Revenue/Ac</th>
+                        <th data-i18n="colCost">Cost/Ac</th>
+                        <th data-i18n="colProfit">Net Profit/Ac</th>
+                        <th data-i18n="colFit">Field Fit</th>
+                        <th data-i18n="colRisk">Risk</th>
+                        <th data-i18n="colAction">Price Chart</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3 data-i18n-nav="cropDirectoryTitle">Crop Agronomic Encyclopedia</h3>
+                  <p class="muted" data-i18n-nav="cropDirectorySub">Ideal temperature, rainfall, water need, and growing duration for all 10 crops.</p>
+                </div>
+                <div id="crop-directory-grid" class="directory-grid"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: SOIL GUIDE -->
+        <section id="view-soil" class="view-panel">
+          <div class="soil-selector-strip" id="soil-selector-strip"></div>
+          <div class="grid-2" style="margin-top:18px;">
+            <div class="card" id="soil-detail-card"></div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Best Matching Crops &amp; Soil Fit</h3>
+                <p class="muted">Sorted by agronomic suitability and expected profit on the selected soil.</p>
+              </div>
+              <div id="soil-crops-list" class="bars-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: WEATHER & WHAT-IF SIMULATOR -->
+        <section id="view-weather" class="view-panel">
+          <div class="grid-advisor">
+            <aside class="card form-card">
+              <div class="card-header">
+                <h2 data-i18n="simTitle">Test Weather &amp; Market Changes</h2>
+                <p class="muted" data-i18n="simSub">Tap a quick weather event or slide values to see how prices and top crops change.</p>
+              </div>
+
+              <div class="preset-row">
+                <button type="button" class="btn-chip" data-preset="drought" data-i18n="presetDrought">Weak Monsoon (-35% Rain)</button>
+                <button type="button" class="btn-chip" data-preset="monsoon" data-i18n="presetMonsoon">Heavy Monsoon (+35% Rain)</button>
+                <button type="button" class="btn-chip" data-preset="demand" data-i18n="presetDemand">High Festive Demand (+25%)</button>
+                <button type="button" class="btn-chip" data-preset="reset" data-i18n="presetReset">Normal Weather</button>
+              </div>
+
+              <div class="stack">
+                <label class="field">
+                  <span data-i18n="fcSelectCrop">Select Crop</span>
+                  <select id="sim-crop"></select>
+                </label>
+                <label class="field">
+                  <span data-i18n="fcSelectRegion">Select Region</span>
+                  <select id="sim-region"></select>
+                </label>
+                <label class="field">
+                  <span data-i18n="lblMonth">When Will You Sow?</span>
+                  <select id="sim-month"></select>
+                </label>
+
+                <div class="slider-field">
+                  <div class="slider-head"><span data-i18n="lblRainShift">Rainfall Change</span><strong id="val-rain">0%</strong></div>
+                  <input id="sim-rain" type="range" min="-40" max="40" step="5" value="0" />
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-head"><span data-i18n="lblTempShift">Temperature Change</span><strong id="val-temp">0.0&deg;C</strong></div>
+                  <input id="sim-temp" type="range" min="-3" max="4" step="0.5" value="0" />
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-head"><span data-i18n="lblDemandShift">Market Demand Change</span><strong id="val-demand">0%</strong></div>
+                  <input id="sim-demand" type="range" min="-25" max="30" step="5" value="0" />
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-head"><span data-i18n="lblCostShift">Seed/Fertilizer Cost Change</span><strong id="val-cost">0%</strong></div>
+                  <input id="sim-cost" type="range" min="-10" max="25" step="5" value="0" />
+                </div>
+
+                <button id="sim-run-btn" class="btn btn-primary" data-i18n="btnRunSim">Simulate Impact</button>
+              </div>
+            </aside>
+
+            <div class="stack-lg">
+              <div class="kpi-grid" id="sim-kpis"></div>
+
+              <div class="card chart-card">
+                <div class="card-header">
+                  <h3 id="sim-chart-title" data-i18n="simChartTitle">Normal Forecast vs Weather-Shock Forecast</h3>
+                </div>
+                <div id="sim-svg-wrap" class="svg-wrap"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3 data-i18n="simRankTitle">Best Crops Under This Weather Scenario</h3>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table" id="sim-rank-table">
+                    <thead>
+                      <tr>
+                        <th data-i18n="colRank">Rank</th>
+                        <th data-i18n="colCrop">Crop</th>
+                        <th data-i18n="colPrice">Est. Rate</th>
+                        <th data-i18n="colProfit">Net Profit/Ac</th>
+                        <th>ROI</th>
+                        <th data-i18n="colRisk">Risk</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: PRICE TRENDS & ANALYTICS -->
+        <section id="view-prices" class="view-panel">
+          <div class="card toolbar-card">
+            <div class="toolbar">
+              <label class="field">
+                <span data-i18n="fcSelectCrop">Select Crop</span>
+                <select id="fc-crop"></select>
+              </label>
+              <label class="field">
+                <span data-i18n="fcSelectRegion">Select Region</span>
+                <select id="fc-region"></select>
+              </label>
+              <label class="field">
+                <span data-i18n="fcHorizon">Forecast Months Ahead</span>
+                <select id="fc-horizon">
+                  <option value="3">3 Months</option>
+                  <option value="6" selected>6 Months</option>
+                  <option value="9">9 Months</option>
+                  <option value="12">12 Months</option>
+                </select>
+              </label>
+              <button id="fc-run-btn" class="btn btn-primary" data-i18n="fcRunBtn">Update Price Forecast</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="fc-kpis"></div>
+
+          <div class="card chart-card">
+            <div class="card-header-inline">
+              <div>
+                <h3 id="fc-chart-title" data-i18n="fcChartTitle">Mandi Price Trend &amp; Future Forecast</h3>
+                <p class="muted" data-i18n="fcChartSub">Dark line = past mandi prices &bull; Green line = predicted price &bull; Shaded area = likely range</p>
+              </div>
+            </div>
+            <div id="fc-svg-wrap" class="svg-wrap"></div>
+            <div id="fc-tooltip" class="chart-tooltip hidden"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3 data-i18n="seasonTitle">Best &amp; Worst Months to Sell (Seasonal Price Guide)</h3>
+                <p class="muted" data-i18n="seasonSub">Green bars mean prices are usually higher than average; orange bars mean harvest rush lowers prices.</p>
+              </div>
+              <div id="seasonal-svg-wrap" class="svg-wrap-sm"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 data-i18n="mandiTitle">Compare Today's Mandi Prices Across Regions</h3>
+              </div>
+              <div id="exp-region-bars" class="bars-list"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3 data-i18n="ledgerTitle">Monthly Forecast &amp; Weather Outlook</h3>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="forecast-ledger-table">
+                  <thead>
+                    <tr>
+                      <th>Month</th>
+                      <th>Est. Rate (&#8377;/qtl)</th>
+                      <th>Likely Range</th>
+                      <th>Rain</th>
+                      <th>Temp</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 data-i18n="mlCardTitle">Forecast Accuracy &amp; What Drives Prices</h3>
+                <p class="muted" data-i18n="mlCardSub">How our AI model scores on past data and how much weather vs demand affects this crop.</p>
+              </div>
+              <div id="feature-importance-bars" class="bars-list" style="margin-bottom:16px;"></div>
+              <div class="table-wrap">
+                <table class="data-table" id="model-metrics-table">
+                  <thead>
+                    <tr>
+                      <th>Model</th>
+                      <th>Weight</th>
+                      <th>MAE</th>
+                      <th>MAPE</th>
+                      <th>R&sup2;</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:20px;">
+            <div class="card-header">
+              <h3 data-i18n="csvTitle">Upload Your Own Mandi Price CSV (Optional)</h3>
+              <p class="muted" data-i18n="csvSub">Required columns: date, region, crop, modal_price</p>
+            </div>
+            <div class="stack">
+              <div class="upload-actions">
+                <input type="file" id="csv-file-input" accept=".csv,text/csv" />
+                <button type="button" class="btn-chip" id="load-sample-csv" data-i18n="btnSampleCsv">Load Sample CSV</button>
+                <button type="button" class="btn-chip" id="reset-dataset-btn" data-i18n="btnResetData">Reset Default Data</button>
+              </div>
+              <textarea id="csv-textarea" rows="3" placeholder="date,region,crop,modal_price,rainfall_mm,temp_c,demand_index&#10;2026-12-01,North Plains,Wheat,2720,18,16.5,79"></textarea>
+              <div class="upload-footer">
+                <button type="button" class="btn btn-primary" id="upload-csv-btn" data-i18n="btnMergeCsv">Import CSV Data</button>
+                <span id="upload-status" class="muted"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: NEWS & REPORTS -->
+        <section id="view-reports" class="view-panel">
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-header-inline">
+              <div>
+                <h3 data-i18n-nav="reportsTitle">Mandi News, Market Bulletins &amp; Reports</h3>
+                <p class="muted" data-i18n-nav="reportsSub">Data-driven commodity briefs, MSP policy watch, and downloadable advisory reports.</p>
+              </div>
+              <div class="upload-actions">
+                <button type="button" class="btn btn-primary" id="download-report-btn">&#11015;&#65039; <span data-i18n-nav="btnDownloadReport">Download CSV Report</span></button>
+                <button type="button" class="btn-sm" id="print-report-btn">&#128424;&#65039; <span data-i18n-nav="btnPrintReport">Print Advisory</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div id="reports-grid" class="reports-grid"></div>
+        </section>
+
+        <!-- VIEW 7: ALERTS CENTER -->
+        <section id="view-alerts" class="view-panel">
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-header-inline">
+              <div>
+                <h3 data-i18n-nav="alertsTitle">Smart Price, Weather &amp; Sowing Alerts</h3>
+                <p class="muted" data-i18n-nav="alertsSub">Real-time actionable warnings and market opportunities for your selected region.</p>
+              </div>
+              <div class="preset-row" id="alert-filters" style="margin:0;">
+                <button type="button" class="btn-chip active" data-alert-filter="all">All</button>
+                <button type="button" class="btn-chip" data-alert-filter="opportunity">Price / Profit</button>
+                <button type="button" class="btn-chip" data-alert-filter="sowing">Sowing Window</button>
+                <button type="button" class="btn-chip" data-alert-filter="risk">Risk / Weather</button>
+              </div>
+            </div>
+          </div>
+          <div id="alerts-full-list" class="alerts-list"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/i18n.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
