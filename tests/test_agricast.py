@@ -163,6 +163,12 @@ class TestAgriCastSuite(unittest.TestCase):
                 self.assertEqual(resp.status, 200)
                 rec = json.loads(resp.read().decode("utf-8"))
                 self.assertEqual(len(rec["recommendations"]), 10)
+
+            with urllib.request.urlopen(f"{base_url}/api/live-status", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                live_info = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(live_info.get("live_synced"))
+                self.assertIn("Open-Meteo", live_info.get("weather_provider", ""))
         finally:
             server.shutdown()
             server.server_close()

@@ -180,6 +180,27 @@ function initNavigation() {
   document.getElementById("topbar-landing-btn").addEventListener("click", returnToLanding);
   document.getElementById("sidebar-brand-home").addEventListener("click", returnToLanding);
 
+  const aboutReadMoreBtn = document.getElementById("btn-about-readmore");
+  const aboutExpandedDetails = document.getElementById("about-expanded-details");
+  const readMoreText = document.getElementById("readmore-text");
+  if (aboutReadMoreBtn && aboutExpandedDetails) {
+    aboutReadMoreBtn.addEventListener("click", () => {
+      const isVisible = aboutExpandedDetails.style.display !== "none";
+      aboutExpandedDetails.style.display = isVisible ? "none" : "block";
+      if (readMoreText) {
+        const lang = state.lang || "en";
+        const moreStr = (I18N.about[lang] && I18N.about[lang].readMoreBtn) || "Read More";
+        const lessStr = (I18N.about[lang] && I18N.about[lang].readLessBtn) || "Read Less";
+        readMoreText.textContent = isVisible ? moreStr : lessStr;
+      }
+    });
+  }
+
+  const aboutDashBtn = document.getElementById("btn-about-dashboard");
+  if (aboutDashBtn) {
+    aboutDashBtn.addEventListener("click", () => enterDashboard("home"));
+  }
+
   document.querySelectorAll("[data-jump-view]").forEach((btn) => {
     btn.addEventListener("click", () => enterDashboard(btn.dataset.jumpView));
   });
@@ -558,9 +579,17 @@ async function runForecast() {
   const crop = document.getElementById("fc-crop").value;
   const region = document.getElementById("fc-region").value;
   const horizon = Number(document.getElementById("fc-horizon").value);
-  const data = await apiPost("/api/forecast", { crop, region, horizon });
-  state.lastForecast = data;
-  renderForecast(data);
+  const wrap = document.getElementById("fc-svg-wrap");
+  if (wrap) wrap.style.opacity = "0.4";
+  try {
+    const data = await apiPost("/api/forecast", { crop, region, horizon });
+    state.lastForecast = data;
+    renderForecast(data);
+  } catch (err) {
+    console.error("Forecast error:", err);
+  } finally {
+    if (wrap) wrap.style.opacity = "1";
+  }
 }
 
 function renderForecast(data) {
@@ -608,7 +637,7 @@ function renderForecast(data) {
   });
 }
 
-function drawForecastSVG(container, history, forecast, baseline = [], msp = 0, tooltipEl = null) {
+function drawForecastSVG(container, history, forecast, baseline = [], msp = 0, tooltipEl = null, sowingInfo = null) {
   const width = 880, height = 290, pad = { top: 20, right: 24, bottom: 38, left: 66 };
   const plotW = width - pad.left - pad.right, plotH = height - pad.top - pad.bottom;
   const allSeries = [...history.map((h) => h.modal_price), ...forecast.map((f) => f.ci95_high), ...forecast.map((f) => f.ci95_low), ...baseline.map((b) => b.ensemble)];
@@ -634,6 +663,34 @@ function drawForecastSVG(container, history, forecast, baseline = [], msp = 0, t
     gridHtml += `<text x="${width - pad.right - 4}" y="${ym - 5}" text-anchor="end" font-size="10.5" fill="#b45309" font-weight="700">MSP ${fmtINR(msp)}</text>`;
   }
 
+  let sowingVisualHtml = "";
+  if (sowingInfo && forecast[sowingInfo.sow_index] && forecast[sowingInfo.harvest_index]) {
+    const sIdx = history.length + sowingInfo.sow_index;
+    const hIdx = history.length + sowingInfo.harvest_index;
+    const sx = xAt(sIdx), sy = yAt(forecast[sowingInfo.sow_index].ensemble);
+    const hx = xAt(hIdx), hy = yAt(forecast[sowingInfo.harvest_index].ensemble);
+    const bandW = Math.max(12, hx - sx);
+
+    sowingVisualHtml = `
+      <rect x="${sx}" y="${pad.top}" width="${bandW}" height="${plotH}" fill="rgba(22, 163, 74, 0.08)" rx="4"/>
+      <text x="${sx + bandW / 2}" y="${pad.top + 13}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">
+        🌱 ${sowingInfo.sowing_month_name} Sow &rarr; 🌾 ${sowingInfo.harvest_month_name} Harvest (${sowingInfo.duration_months} mo)
+      </text>
+      <line x1="${sx}" y1="${pad.top + 16}" x2="${sx}" y2="${height - pad.bottom}" stroke="#16a34a" stroke-dasharray="3 3" stroke-width="1.8"/>
+      <line x1="${hx}" y1="${pad.top + 16}" x2="${hx}" y2="${height - pad.bottom}" stroke="#d97706" stroke-dasharray="3 3" stroke-width="2"/>
+      <circle cx="${sx}" cy="${sy}" r="6.5" fill="#16a34a" stroke="#ffffff" stroke-width="2"/>
+      <circle cx="${hx}" cy="${hy}" r="7.5" fill="#d97706" stroke="#ffffff" stroke-width="2.5"/>
+      <g transform="translate(${Math.max(pad.left + 35, Math.min(width - pad.right - 45, sx))}, ${Math.max(pad.top + 28, sy - 14)})">
+        <rect x="-35" y="-12" width="70" height="18" rx="4" fill="#16a34a"/>
+        <text x="0" y="1" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">🌱 Sow: ${sowingInfo.sowing_month_name}</text>
+      </g>
+      <g transform="translate(${Math.max(pad.left + 50, Math.min(width - pad.right - 55, hx))}, ${Math.max(pad.top + 28, hy - 16)})">
+        <rect x="-52" y="-14" width="104" height="22" rx="4" fill="#d97706"/>
+        <text x="0" y="2" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">🌾 Harvest: ${fmtINR(sowingInfo.harvest_forecast_price)}</text>
+      </g>
+    `;
+  }
+
   const anchorIdx = history.length - 1, anchorVal = history[anchorIdx].modal_price;
   const buildBand = (loKey, hiKey) => {
     const topPts = [`${xAt(anchorIdx)},${yAt(anchorVal)}`], botPts = [`${xAt(anchorIdx)},${yAt(anchorVal)}`];
@@ -655,7 +712,7 @@ function drawForecastSVG(container, history, forecast, baseline = [], msp = 0, t
     ...forecast.map((f, i) => `<circle class="pt-dot" data-kind="fc" data-idx="${i}" cx="${xAt(history.length + i)}" cy="${yAt(f.ensemble)}" r="4.8" fill="#177849" stroke="#fff" stroke-width="1.5" />`),
   ].join("");
 
-  container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">${gridHtml}<polygon points="${buildBand("ci95_low", "ci95_high")}" fill="rgba(23,120,73,0.11)"/><polygon points="${buildBand("ci80_low", "ci80_high")}" fill="rgba(23,120,73,0.22)"/><path class="anim-line" d="${histPath}" fill="none" stroke="#334155" stroke-width="2.4" stroke-linejoin="round"/>${basePath ? `<path d="${basePath}" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 4"/>` : ""}<path class="anim-line" d="${fcPath}" fill="none" stroke="#177849" stroke-width="3" stroke-linejoin="round"/>${xLabels}${dotsHtml}</svg>`;
+  container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">${gridHtml}<polygon points="${buildBand("ci95_low", "ci95_high")}" fill="rgba(23,120,73,0.11)"/><polygon points="${buildBand("ci80_low", "ci80_high")}" fill="rgba(23,120,73,0.22)"/>${sowingVisualHtml}<path class="anim-line" d="${histPath}" fill="none" stroke="#334155" stroke-width="2.4" stroke-linejoin="round"/>${basePath ? `<path d="${basePath}" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 4"/>` : ""}<path class="anim-line" d="${fcPath}" fill="none" stroke="#177849" stroke-width="3" stroke-linejoin="round"/>${xLabels}${dotsHtml}</svg>`;
 
   if (tooltipEl) {
     container.querySelectorAll(".pt-dot").forEach((dot) => {
@@ -704,7 +761,13 @@ function bindSimSliders() {
     ["sim-cost", "val-cost", (v) => `${v > 0 ? "+" : ""}${v}%`],
   ];
   pairs.forEach(([id, outId, fmt]) => {
-    document.getElementById(id).addEventListener("input", (e) => { document.getElementById(outId).textContent = fmt(e.target.value); });
+    const el = document.getElementById(id);
+    el.addEventListener("input", (e) => {
+      document.getElementById(outId).textContent = fmt(e.target.value);
+    });
+    el.addEventListener("change", () => {
+      runSimulation();
+    });
   });
   document.querySelectorAll("[data-preset]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -728,24 +791,63 @@ async function runSimulation() {
   const demand_shift_pct = Number(document.getElementById("sim-demand").value);
   const cost_inflation_pct = Number(document.getElementById("sim-cost").value);
 
-  const [fcData, recData] = await Promise.all([
-    apiPost("/api/forecast", { crop, region, horizon: 6, rain_shift_pct, temp_shift_c, demand_shift_pct }),
-    apiPost("/api/recommend", { region, sowing_month: month, soil_type: document.getElementById("adv-soil").value, water_availability: document.getElementById("adv-water").value, land_acres: Number(document.getElementById("adv-acres").value) || 5, risk_tolerance: document.getElementById("adv-risk").value, rain_shift_pct, temp_shift_c, demand_shift_pct, cost_inflation_pct }),
-  ]);
-  state.lastSim = { fcData, recData, crop };
-  renderSimulation(state.lastSim);
+  const wrap = document.getElementById("sim-svg-wrap");
+  if (wrap) wrap.style.opacity = "0.4";
+
+  try {
+    const [fcData, recData] = await Promise.all([
+      apiPost("/api/forecast", { crop, region, sowing_month: month, rain_shift_pct, temp_shift_c, demand_shift_pct }),
+      apiPost("/api/recommend", { region, sowing_month: month, soil_type: document.getElementById("adv-soil").value, water_availability: document.getElementById("adv-water").value, land_acres: Number(document.getElementById("adv-acres").value) || 5, risk_tolerance: document.getElementById("adv-risk").value, rain_shift_pct, temp_shift_c, demand_shift_pct, cost_inflation_pct }),
+    ]);
+    state.lastSim = { fcData, recData, crop };
+    renderSimulation(state.lastSim);
+  } catch (err) {
+    console.error("Simulation error:", err);
+  } finally {
+    if (wrap) wrap.style.opacity = "1";
+  }
 }
 
 function renderSimulation({ fcData, recData, crop }) {
+  const si = fcData.sowing_info;
+  const chartTitleEl = document.getElementById("sim-chart-title");
+  if (chartTitleEl) {
+    const sowLabel = si ? ` &bull; <span style="color:#15803d; font-weight:700;">🌱 Sow: ${si.sowing_month_name} &rarr; 🌾 Harvest: ${si.harvest_month_name}</span>` : "";
+    chartTitleEl.innerHTML = `Normal Forecast vs Weather-Shock Forecast: <span style="color:#16a34a; font-weight:700;">${trDict("crops", crop)}</span> &bull; <span class="muted">${trDict("regions", fcData.region)}</span>${sowLabel}`;
+  }
+
   const baseAvg = fcData.baseline_forecast?.length ? fcData.baseline_forecast.reduce((a, b) => a + b.ensemble, 0) / fcData.baseline_forecast.length : fcData.avg_forecast_price;
   const diffPct = ((fcData.avg_forecast_price - baseAvg) / Math.max(baseAvg, 1)) * 100;
+
+  const harvestRate = si ? si.harvest_forecast_price : fcData.avg_forecast_price;
+  const sowRate = si ? si.sow_forecast_price : fcData.latest_price;
+  const sowMonthName = si ? si.sowing_month_name : monthName(document.getElementById("sim-month").value);
+  const harvMonthName = si ? si.harvest_month_name : "";
+  const seasonBadge = si ? (si.is_in_season ? `<span class="pill pill-good" style="font-size:0.7rem; padding:1px 5px;">In-Season</span>` : `<span class="pill pill-amber" style="font-size:0.7rem; padding:1px 5px;">Off-Season</span>`) : "";
+
   document.getElementById("sim-kpis").innerHTML = `
-    <div class="kpi-card"><small>${t("fcExpectedRate")} (${trDict("crops", crop)})</small><div class="kpi-val">${fmtINR(fcData.avg_forecast_price)}${t("perQtl")}</div><div class="kpi-sub ${diffPct >= 0 ? "text-pos" : "text-neg"}">${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(1)}% vs normal</div></div>
-    <div class="kpi-card"><small>${t("topPickLabel")}</small><div class="kpi-val">${trDict("crops", recData.top_recommendation.crop)}</div><div class="kpi-sub">${recData.top_recommendation.decision_score}/100</div></div>
-    <div class="kpi-card"><small>${t("kpiProfit")}</small><div class="kpi-val">${fmtINR(recData.top_recommendation.net_profit_acre)}</div><div class="kpi-sub">ROI ${recData.top_recommendation.roi_pct}%</div></div>
-    <div class="kpi-card"><small>${t("fcLatestPrice")}</small><div class="kpi-val">${fmtINR(fcData.latest_price)}${t("perQtl")}</div><div class="kpi-sub">${trDict("regions", fcData.region)}</div></div>
+    <div class="kpi-card">
+      <small>${si ? `Expected Harvest Rate (${harvMonthName})` : `${t("fcExpectedRate")} (${trDict("crops", crop)})`}</small>
+      <div class="kpi-val">${fmtINR(harvestRate)}${t("perQtl")}</div>
+      <div class="kpi-sub ${diffPct >= 0 ? "text-pos" : "text-neg"}">${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(1)}% vs normal &bull; ${seasonBadge}</div>
+    </div>
+    <div class="kpi-card">
+      <small>${t("topPickLabel")} (${sowMonthName} Sowing)</small>
+      <div class="kpi-val">${trDict("crops", recData.top_recommendation.crop)}</div>
+      <div class="kpi-sub">${recData.top_recommendation.decision_score}/100 match</div>
+    </div>
+    <div class="kpi-card">
+      <small>${t("kpiProfit")} (${recData.top_recommendation.crop})</small>
+      <div class="kpi-val">${fmtINR(recData.top_recommendation.net_profit_acre)}</div>
+      <div class="kpi-sub">ROI ${recData.top_recommendation.roi_pct}%</div>
+    </div>
+    <div class="kpi-card">
+      <small>${t("fcLatestPrice")} (${trDict("regions", fcData.region).split(" (")[0]})</small>
+      <div class="kpi-val">${fmtINR(fcData.latest_price)}${t("perQtl")}</div>
+      <div class="kpi-sub">${si ? `Sow rate: ${fmtINR(sowRate)}` : trDict("regions", fcData.region)}</div>
+    </div>
   `;
-  drawForecastSVG(document.getElementById("sim-svg-wrap"), fcData.history.slice(-14), fcData.forecast, fcData.baseline_forecast || [], fcData.crop_profile?.msp_inr_qtl || 0, null);
+  drawForecastSVG(document.getElementById("sim-svg-wrap"), fcData.history.slice(-14), fcData.forecast, fcData.baseline_forecast || [], fcData.crop_profile?.msp_inr_qtl || 0, null, si);
   document.querySelector("#sim-rank-table tbody").innerHTML = recData.recommendations.slice(0, 6)
     .map((r) => `<tr class="${r.in_season ? "" : "row-offseason"}"><td><strong>#${r.rank}</strong></td><td><strong>${trDict("crops", r.crop)}</strong></td><td>${fmtINR(r.forecast_harvest_price)}${t("perQtl")}</td><td class="${r.net_profit_acre >= 0 ? "text-pos" : "text-neg"}">${fmtINR(r.net_profit_acre)}</td><td>${r.roi_pct}%</td><td>${riskPill(r.risk_level)}</td></tr>`)
     .join("");
@@ -884,6 +986,131 @@ function initReportAndAlertHandlers() {
   document.getElementById("print-report-btn").addEventListener("click", () => window.print());
 }
 
+async function triggerLiveSync() {
+  const syncBtn = document.getElementById("sync-live-data-btn");
+  const quickBtn = document.getElementById("quick-live-sync-btn");
+  const statusEl = document.getElementById("live-sync-status");
+  const badgeEl = document.getElementById("live-feed-badge");
+  const apiKey = document.getElementById("agmark-api-key")?.value || "";
+
+  if (syncBtn) {
+    syncBtn.disabled = true;
+    syncBtn.innerHTML = "&#8987; Fetching Live Feeds...";
+  }
+  if (quickBtn) {
+    quickBtn.disabled = true;
+    quickBtn.innerHTML = "&#8987; Syncing...";
+  }
+  if (statusEl) {
+    statusEl.textContent = "Connecting to Open-Meteo & live mandi feed...";
+    statusEl.className = "muted";
+  }
+
+  try {
+    const res = await apiPost("/api/sync-live-data", { api_key: apiKey });
+    if (statusEl) {
+      statusEl.textContent = `✓ Synced ${res.records_synced} live records! (${res.weather_source})`;
+      statusEl.className = "text-pos";
+    }
+    if (badgeEl) {
+      badgeEl.textContent = `Live Synced (${res.latest_date})`;
+    }
+
+    if (res.regional_weather) {
+      updateLiveWeatherCards(res.regional_weather);
+    }
+
+    await refreshHeaderBadges();
+    await Promise.all([runAdvisor(), runForecast(), runSimulation()]);
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = `Sync failed: ${err.message}`;
+      statusEl.className = "text-neg";
+    }
+  } finally {
+    if (syncBtn) {
+      syncBtn.disabled = false;
+      syncBtn.innerHTML = "&#9889; Fetch Live Data Now";
+    }
+    if (quickBtn) {
+      quickBtn.disabled = false;
+      quickBtn.innerHTML = "&#9889; Sync Real-Time Data";
+    }
+  }
+}
+
+function updateLiveWeatherCards(rw) {
+  if (!rw) return;
+  state.regionalWeather = rw;
+  const setEl = (id, data) => {
+    const el = document.getElementById(id);
+    if (el && data) {
+      el.textContent = `${data.temp_c}°C • ${data.rainfall_mm}mm rain • ${data.humidity_pct}% hum`;
+      el.style.color = "#16a34a";
+    }
+  };
+  setEl("live-temp-north", rw["North Plains"]);
+  setEl("live-temp-central", rw["Central Plateau"]);
+  setEl("live-temp-west", rw["Western Belt"]);
+  setEl("live-temp-south", rw["Southern Basin"]);
+  setEl("live-temp-east", rw["Eastern Delta"]);
+
+  updateSimWeatherCard();
+}
+
+function updateSimWeatherCard(region) {
+  region = region || document.getElementById("sim-region")?.value || "North Plains";
+  const rw = state.regionalWeather?.[region];
+  const hubEl = document.getElementById("sim-live-hub");
+  const tempEl = document.getElementById("sim-live-temp");
+  const rainEl = document.getElementById("sim-live-rain");
+  const humEl = document.getElementById("sim-live-hum");
+  const anomEl = document.getElementById("sim-live-anomaly");
+
+  if (!rw) {
+    if (hubEl && state.meta?.regions?.[region]) {
+      hubEl.textContent = state.meta.regions[region].market_hub;
+    }
+    return;
+  }
+
+  if (hubEl) hubEl.textContent = rw.market_hub || region;
+  if (tempEl) tempEl.textContent = `${rw.temp_c}°C`;
+  if (rainEl) rainEl.textContent = `${rw.rainfall_mm} mm (30d)`;
+  if (humEl) humEl.textContent = `${rw.humidity_pct}%`;
+  if (anomEl) {
+    const diff = Number(rw.temp_diff !== undefined ? rw.temp_diff : (rw.temp_c - (rw.normal_temp || 24)));
+    anomEl.textContent = `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}°C vs avg`;
+    anomEl.style.color = diff > 1.5 ? "#dc2626" : diff < -1.5 ? "#0284c7" : "#16a34a";
+  }
+}
+
+function applyLiveWeatherToSim() {
+  const region = document.getElementById("sim-region").value;
+  const rw = state.regionalWeather?.[region];
+  if (!rw) return;
+
+  const diff = Number(rw.temp_diff !== undefined ? rw.temp_diff : (rw.temp_c - (rw.normal_temp || 24)));
+  const tempShift = Math.max(-3, Math.min(4, Math.round(diff * 2) / 2));
+
+  const normalRain = Math.max(1, rw.normal_rain || 25);
+  const rainPct = ((rw.rainfall_mm - normalRain) / normalRain) * 100;
+  const rainShift = Math.max(-40, Math.min(40, Math.round(rainPct / 5) * 5));
+
+  document.getElementById("sim-temp").value = tempShift;
+  document.getElementById("sim-rain").value = rainShift;
+  document.getElementById("val-temp").textContent = `${tempShift > 0 ? "+" : ""}${tempShift.toFixed(1)}°C`;
+  document.getElementById("val-rain").textContent = `${rainShift > 0 ? "+" : ""}${rainShift}%`;
+
+  runSimulation();
+}
+
+function initLiveSyncHandlers() {
+  document.getElementById("sync-live-data-btn")?.addEventListener("click", triggerLiveSync);
+  document.getElementById("quick-live-sync-btn")?.addEventListener("click", triggerLiveSync);
+  document.getElementById("apply-live-weather-btn")?.addEventListener("click", applyLiveWeatherToSim);
+}
+
 function initUploadHandlers() {
   document.getElementById("csv-file-input").addEventListener("change", (e) => {
     const file = e.target.files?.[0];
@@ -926,8 +1153,15 @@ function initUploadHandlers() {
 }
 
 async function refreshHeaderBadges() {
-  const health = await apiGet("/api/health");
-  document.getElementById("dataset-badge").textContent = `${health.records.toLocaleString("en-IN")} Records • ${health.latest_date.slice(0, 7)}`;
+  const [health, live] = await Promise.all([
+    apiGet("/api/health"),
+    apiGet("/api/live-status").catch(() => null),
+  ]);
+  if (live?.regional_weather) {
+    updateLiveWeatherCards(live.regional_weather);
+  }
+  const liveTag = live && live.live_synced ? " • 🟢 Open-Meteo Live" : "";
+  document.getElementById("dataset-badge").textContent = `${health.records.toLocaleString("en-IN")} Records • ${health.latest_date.slice(0, 7)}${liveTag}`;
 }
 
 function renderLandingCoverageChips() {
@@ -1044,14 +1278,51 @@ async function init() {
   document.getElementById("sim-crop").value = "Wheat";
   document.getElementById("sim-region").value = "North Plains";
   document.getElementById("sim-month").value = "11";
+  updateSimWeatherCard("North Plains");
 
   document.getElementById("advisor-form").addEventListener("submit", (e) => { e.preventDefault(); runAdvisor(); });
   document.getElementById("filter-in-season").addEventListener("change", renderRecommendationsTable);
   document.getElementById("fc-run-btn").addEventListener("click", runForecast);
   document.getElementById("sim-run-btn").addEventListener("click", runSimulation);
 
+  // Weather & What-If reactive event bindings
+  document.getElementById("sim-region").addEventListener("change", (e) => {
+    updateSimWeatherCard(e.target.value);
+    runSimulation();
+  });
+  document.getElementById("sim-crop").addEventListener("change", () => runSimulation());
+  document.getElementById("sim-month").addEventListener("change", (e) => {
+    document.getElementById("adv-month").value = e.target.value;
+    runAdvisor();
+    runSimulation();
+  });
+
+  // Crop Advisor reactive event bindings
+  ["adv-region", "adv-month", "adv-soil", "adv-water", "adv-risk"].forEach((id) => {
+    document.getElementById(id).addEventListener("change", (e) => {
+      if (id === "adv-region") {
+        document.getElementById("sim-region").value = e.target.value;
+        document.getElementById("fc-region").value = e.target.value;
+        updateSimWeatherCard(e.target.value);
+        runForecast();
+        runSimulation();
+      } else if (id === "adv-month") {
+        document.getElementById("sim-month").value = e.target.value;
+        runSimulation();
+      }
+      runAdvisor();
+    });
+  });
+  document.getElementById("adv-acres").addEventListener("input", () => runAdvisor());
+
+  // Price Trends reactive event bindings
+  document.getElementById("fc-region").addEventListener("change", () => runForecast());
+  document.getElementById("fc-crop").addEventListener("change", () => runForecast());
+  document.getElementById("fc-horizon").addEventListener("change", () => runForecast());
+
   bindSimSliders();
   initUploadHandlers();
+  initLiveSyncHandlers();
 
   await refreshHeaderBadges();
   await Promise.all([runAdvisor(), runForecast(), runSimulation()]);

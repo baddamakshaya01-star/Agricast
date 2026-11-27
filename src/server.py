@@ -17,6 +17,7 @@ import pandas as pd
 
 from src.data_generator import PROJECT_ROOT, generate_dataset, load_market_data, load_profiles
 from src.forecaster import forecast_crop_price
+from src.live_fetcher import get_all_regional_weather, sync_realtime_data
 from src.recommender import recommend_crops
 
 STATIC_DIR = PROJECT_ROOT / "static"
@@ -111,6 +112,11 @@ class AppState:
             self.custom_rows_count = 0
             return {"total_rows": len(self.df), "custom_rows_active": 0}
 
+    def reload_data(self) -> Dict:
+        with self._lock:
+            self.df = load_market_data()
+            return {"total_rows": len(self.df), "custom_rows_active": self.custom_rows_count}
+
 
 STATE: Optional[AppState] = None
 
@@ -159,6 +165,9 @@ class AgriCastHandler(BaseHTTPRequestHandler):
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(content)))
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Expires", "0")
             self.end_headers()
             self.wfile.write(content)
         except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
@@ -201,6 +210,22 @@ class AgriCastHandler(BaseHTTPRequestHandler):
                         "regions": sorted(df["region"].unique().tolist()),
                         "latest_date": str(df["date"].max()),
                         "custom_rows_active": state.custom_rows_count,
+                    }
+                )
+                return
+
+            if path == "/api/live-status":
+                df = state.get_df()
+                regional_w = get_all_regional_weather()
+                self._send_json(
+                    {
+                        "status": "online",
+                        "weather_provider": "Open-Meteo REST API (Live Observations)",
+                        "mandi_provider": "Agmarknet (data.gov.in) & Live Mandi Model",
+                        "latest_date": str(df["date"].max()),
+                        "total_records": int(len(df)),
+                        "live_synced": True,
+                        "regional_weather": regional_w,
                     }
                 )
                 return
@@ -290,7 +315,7 @@ class AgriCastHandler(BaseHTTPRequestHandler):
                 crop = str(body.get("crop", "Wheat"))
                 region = str(body.get("region", "North Plains"))
                 horizon = int(body.get("horizon", 6))
-                horizon = max(1, min(12, horizon))
+                sowing_month = int(body.get("sowing_month", 0))
                 rain_shift = float(body.get("rain_shift_pct", 0.0))
                 temp_shift = float(body.get("temp_shift_c", 0.0))
                 demand_shift = float(body.get("demand_shift_pct", 0.0))
@@ -298,6 +323,25 @@ class AgriCastHandler(BaseHTTPRequestHandler):
                 crop_cfg = next((c for c in state.profiles["crops"] if c["name"] == crop), None)
                 wsens = crop_cfg["weather_sensitivity"] if crop_cfg else 0.55
                 msp = crop_cfg["msp_inr_qtl"] if crop_cfg else 0.0
+                dur = int(crop_cfg["duration_months"]) if crop_cfg else 4
+
+                latest_date = pd.to_datetime(df["date"].max())
+                latest_month = int(latest_date.month)
+
+                sow_offset = None
+                harvest_offset = None
+                harvest_month = None
+                month_names = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+                if 1 <= sowing_month <= 12:
+                    months_to_sow = (sowing_month - latest_month) % 12
+                    sow_offset = months_to_sow if months_to_sow > 0 else 12
+                    harvest_offset = sow_offset + dur
+                    harvest_month = ((sowing_month - 1 + dur) % 12) + 1
+                    # Ensure forecast horizon extends through the harvest month
+                    horizon = max(horizon, min(16, harvest_offset + 1))
+
+                horizon = max(1, min(16, horizon))
 
                 result = forecast_crop_price(
                     df=df,
@@ -310,6 +354,30 @@ class AgriCastHandler(BaseHTTPRequestHandler):
                     weather_sensitivity=wsens,
                     msp_inr_qtl=msp,
                 )
+
+                if 1 <= sowing_month <= 12 and sow_offset is not None and harvest_offset is not None:
+                    fc_len = len(result["forecast"])
+                    sow_idx = max(0, min(fc_len - 1, sow_offset - 1))
+                    harv_idx = max(0, min(fc_len - 1, harvest_offset - 1))
+                    sow_pt = result["forecast"][sow_idx]
+                    harv_pt = result["forecast"][harv_idx]
+                    sow_dists = [min(abs(sowing_month - sm), 12 - abs(sowing_month - sm)) for sm in (crop_cfg["sowing_months"] if crop_cfg else [sowing_month])]
+                    is_in_season = min(sow_dists) <= 1 if sow_dists else True
+
+                    result["sowing_info"] = {
+                        "sowing_month": sowing_month,
+                        "sowing_month_name": month_names[sowing_month],
+                        "duration_months": dur,
+                        "harvest_month": harvest_month,
+                        "harvest_month_name": month_names[harvest_month],
+                        "sow_date": sow_pt["date"],
+                        "harvest_date": harv_pt["date"],
+                        "sow_forecast_price": sow_pt["ensemble"],
+                        "harvest_forecast_price": harv_pt["ensemble"],
+                        "sow_index": sow_idx,
+                        "harvest_index": harv_idx,
+                        "is_in_season": is_in_season,
+                    }
 
                 # Provide baseline curve too when user is simulating a weather/demand shock
                 if rain_shift != 0.0 or temp_shift != 0.0 or demand_shift != 0.0:
@@ -368,6 +436,13 @@ class AgriCastHandler(BaseHTTPRequestHandler):
                     return
                 stats = state.import_csv(csv_text)
                 self._send_json({"status": "imported", **stats})
+                return
+
+            if path == "/api/sync-live-data":
+                api_key = str(body.get("api_key", "")).strip() or None
+                sync_res = sync_realtime_data(api_key=api_key)
+                state.reload_data()
+                self._send_json(sync_res)
                 return
 
             if path == "/api/reset-data":

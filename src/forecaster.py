@@ -536,6 +536,15 @@ def _iterative_ml_forecast(
     return np.array(preds, dtype=float), future_meta
 
 
+_FORECAST_CACHE: Dict[Tuple, Dict] = {}
+
+
+def clear_forecast_cache() -> None:
+    """Clear memory cache of trained forecasts."""
+    global _FORECAST_CACHE
+    _FORECAST_CACHE.clear()
+
+
 def forecast_crop_price(
     df: pd.DataFrame,
     crop: str,
@@ -553,6 +562,21 @@ def forecast_crop_price(
     evaluate on holdout window, compute ensemble weights & prediction intervals,
     and generate multi-month ahead forecasts with optional what-if shocks.
     """
+    cache_key = (
+        len(df),
+        str(df["date"].iloc[-1]) if not df.empty else "",
+        crop,
+        region,
+        horizon,
+        round(rain_shift_pct, 1),
+        round(temp_shift_c, 1),
+        round(demand_shift_pct, 1),
+        round(weather_sensitivity, 2),
+        round(msp_inr_qtl, 1),
+        fast_mode,
+    )
+    if cache_key in _FORECAST_CACHE:
+        return _FORECAST_CACHE[cache_key].copy()
     sub = _prepare_series(df, crop, region)
     prices = sub["modal_price"].to_numpy(dtype=float)
     dates = sub["date"].tolist()
@@ -709,7 +733,7 @@ def forecast_crop_price(
     avg_forecast = float(np.mean([pt["ensemble"] for pt in forecast_points]))
     price_change_pct = ((avg_forecast - latest_price) / latest_price) * 100.0
 
-    return {
+    res = {
         "crop": crop,
         "region": region,
         "latest_date": dates[-1],
@@ -734,3 +758,5 @@ def forecast_crop_price(
         "seasonal_index": seasonal_index,
         "feature_importance": group_importances,
     }
+    _FORECAST_CACHE[cache_key] = res
+    return res

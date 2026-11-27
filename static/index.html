@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AgriCast AI — Live Kisan Crop Price &amp; Selection Portal</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.2" />
 </head>
 <body>
   <!-- PERSISTENT TOP UTILITY BAR (LANGUAGE, ACCESSIBILITY, LIVE STATUS) -->
@@ -13,6 +13,7 @@
       <div class="utility-left">
         <span class="pulse-dot"></span>
         <span id="dataset-badge">Loading live agricultural market feed...</span>
+        <button type="button" class="btn-live-sync" id="quick-live-sync-btn" title="Sync live Open-Meteo satellite weather and mandi rates">&#9889; <span data-i18n="btnSyncLive">Sync Real-Time Data</span></button>
       </div>
       <div class="utility-right">
         <div class="font-controls" aria-label="Text Size">
@@ -150,31 +151,174 @@
       </div>
     </section>
 
-    <!-- ABOUT THE WEBSITE (PROBLEM vs SOLUTION) -->
+    <!-- ABOUT THE PORTAL (GOVERNMENT PORTAL EDITORIAL STYLE) -->
     <section class="landing-section about-section" id="about-section">
-      <div class="landing-container">
-        <div class="about-header pop-anim pop-up">
-          <span class="section-badge" data-i18n-about="aboutBadge">ABOUT THE PLATFORM</span>
-          <h2 data-i18n-about="aboutTitle">Why Farmers Need Data-Driven Crop &amp; Price Intelligence</h2>
-          <p data-i18n-about="aboutBody">Every sowing season, farmers face sudden mandi price drops, unpredictable monsoon shifts, and rising seed/fertilizer costs. Relying solely on guesswork or last year's rates often leads to oversupply gluts and income loss. Our platform combines multi-year historical market data, local weather trends, seasonal demand cycles, and MSP protection into clear, practical guidance before you plant.</p>
-        </div>
+      <!-- Soft Pastel Ambient Wave Background (Mint Green & Pale Yellow) -->
+      <div class="about-pastel-waves-bg" aria-hidden="true">
+        <svg viewBox="0 0 1440 450" fill="none" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0,80 C280,150 520,30 780,100 C1040,170 1260,80 1440,110 L1440,450 L0,450 Z" fill="url(#aboutSectionWave1)"/>
+          <path d="M0,150 C340,70 660,195 980,130 C1220,80 1360,165 1440,150 L1440,450 L0,450 Z" fill="url(#aboutSectionWave2)"/>
+          <defs>
+            <linearGradient id="aboutSectionWave1" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#d1fae5" stop-opacity="0.55"/>
+              <stop offset="45%" stop-color="#fef9c3" stop-opacity="0.65"/>
+              <stop offset="100%" stop-color="#ecfdf5" stop-opacity="0.5"/>
+            </linearGradient>
+            <linearGradient id="aboutSectionWave2" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.35"/>
+              <stop offset="55%" stop-color="#a7f3d0" stop-opacity="0.4"/>
+              <stop offset="100%" stop-color="#dcfce7" stop-opacity="0.3"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
 
-        <div class="compare-two-grid">
-          <div class="compare-box compare-problem pop-anim pop-left">
-            <h3>&#9888;&#65039; <span data-i18n-about="probTitle">Without Market Intelligence</span></h3>
-            <ul>
-              <li data-i18n-about="prob1">Planting based only on last season's high price causes harvest gluts</li>
-              <li data-i18n-about="prob2">Sudden rainfall or heat stress damages yield and disrupts income</li>
-              <li data-i18n-about="prob3">Selling perishable produce at harvest lows without price timing</li>
-            </ul>
+      <div class="landing-container">
+        <div class="about-mkisan-layout">
+          <!-- Left Column: Organic Crop Visual with Farmer Badge, Pastel Waves & Leaves -->
+          <div class="about-media-col pop-anim pop-left">
+            <div class="about-organic-wrapper">
+              <!-- Mint Green & Pale Yellow Waves + Leaf Decorations Backdrop -->
+              <svg class="about-waves-leaves-backdrop" viewBox="0 0 460 420" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <linearGradient id="mintWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#a7f3d0" stop-opacity="0.95"/>
+                    <stop offset="60%" stop-color="#6ee7b7" stop-opacity="0.85"/>
+                    <stop offset="100%" stop-color="#34d399" stop-opacity="0.75"/>
+                  </linearGradient>
+                  <linearGradient id="yellowWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.95"/>
+                    <stop offset="60%" stop-color="#fef08a" stop-opacity="0.85"/>
+                    <stop offset="100%" stop-color="#fde047" stop-opacity="0.7"/>
+                  </linearGradient>
+                  <linearGradient id="blendMintYellow" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#d1fae5" stop-opacity="0.9"/>
+                    <stop offset="50%" stop-color="#fef08a" stop-opacity="0.85"/>
+                    <stop offset="100%" stop-color="#bbf7d0" stop-opacity="0.75"/>
+                  </linearGradient>
+                  <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#059669" flood-opacity="0.12"/>
+                  </filter>
+                </defs>
+                
+                <!-- Pale Yellow Organic Wave Arc (Outer) -->
+                <path d="M50 240 C20 140 85 40 200 25 C310 10 410 70 425 185 C440 300 340 390 220 395 C115 400 65 330 50 240 Z" 
+                      fill="url(#yellowWaveGrad)" opacity="0.6" filter="url(#softShadow)"/>
+                
+                <!-- Mint Green Organic Wave Arc (Middle) -->
+                <path d="M70 260 C40 165 95 65 195 45 C295 25 395 75 405 180 C415 285 325 380 220 375 C120 370 85 335 70 260 Z" 
+                      fill="url(#mintWaveGrad)" opacity="0.7"/>
+
+                <!-- Soft Blend Pastel Inner Flow -->
+                <path d="M90 270 C65 185 110 90 200 70 C290 50 380 95 385 190 C390 280 305 360 215 355 C130 350 100 325 90 270 Z" 
+                      fill="url(#blendMintYellow)" opacity="0.55"/>
+
+                <!-- Stylized Botanical Leaves Radiating from Top & Left -->
+                <!-- Large Leaf 1 (Lime Green, Top-Left) -->
+                <g transform="translate(10, 0)">
+                  <path d="M95 130 C60 85 25 40 45 5 C75 20 100 70 95 130 Z" fill="#84cc16" opacity="0.9"/>
+                  <path d="M95 130 C75 75 60 40 47 7" stroke="#65a30d" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
+                </g>
+                
+                <!-- Leaf 2 (Forest/Emerald Green, Top Center Arc) -->
+                <g transform="translate(20, 0)">
+                  <path d="M100 130 C110 75 135 30 165 10 C150 60 125 105 100 130 Z" fill="#15803d" opacity="0.92"/>
+                  <path d="M100 130 C125 75 142 42 163 12" stroke="#166534" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+                </g>
+                
+                <!-- Leaf 3 (Fresh Mint Sprout) -->
+                <g transform="translate(15, 0)">
+                  <path d="M98 130 C85 80 75 30 70 0 C85 28 95 75 98 130 Z" fill="#4ade80" opacity="0.85"/>
+                  <path d="M98 130 C90 80 82 40 71 2" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+                </g>
+                
+                <!-- Leaf 4 (Pale Yellow-Green, Left Flank) -->
+                <path d="M75 185 C38 150 5 115 0 75 C28 85 60 128 75 185 Z" fill="#bef264" opacity="0.9"/>
+                <path d="M75 185 C42 140 25 108 2 77" stroke="#a3e635" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+
+                <!-- Leaf 5 (Emerald Accent, Lower Left) -->
+                <path d="M68 245 C32 222 10 185 8 148 C30 162 55 198 68 245 Z" fill="#10b981" opacity="0.8"/>
+                <path d="M68 245 C40 205 22 178 9 150" stroke="#047857" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+
+                <!-- Decorative Soft Golden & Mint Sparkle Dots -->
+                <circle cx="180" cy="12" r="4.5" fill="#eab308" opacity="0.85"/>
+                <circle cx="198" cy="28" r="3" fill="#84cc16" opacity="0.75"/>
+                <circle cx="38" cy="40" r="4" fill="#facc15" opacity="0.85"/>
+                <circle cx="15" cy="105" r="3.5" fill="#4ade80" opacity="0.8"/>
+                <circle cx="28" cy="170" r="3" fill="#eab308" opacity="0.75"/>
+                <circle cx="410" cy="140" r="4" fill="#a7f3d0" opacity="0.8"/>
+                <circle cx="425" cy="165" r="3" fill="#fef08a" opacity="0.8"/>
+              </svg>
+              
+              <!-- Curved organic crop image container -->
+              <div class="about-crop-frame">
+                <img src="/static/images/slide-grains.jpg" alt="Indian Agricultural Harvest Fields" class="about-crop-img" />
+              </div>
+
+              <!-- Circular farmer portrait badge overlapping bottom-left -->
+              <div class="about-farmer-badge">
+                <img src="/static/images/farmer-avatar.svg" alt="Indian Farmer" class="about-farmer-img" />
+              </div>
+            </div>
           </div>
-          <div class="compare-box compare-solution pop-anim pop-right pop-delay-1">
-            <h3>&#9989; <span data-i18n-about="solTitle">With Our Intelligent System</span></h3>
-            <ul>
-              <li data-i18n-about="sol1">AI forecasts harvest-month mandi rates 3–12 months ahead</li>
-              <li data-i18n-about="sol2">Matches crops to your soil, irrigation, and monsoon forecast</li>
-              <li data-i18n-about="sol3">Estimates net profit/acre &amp; suggests a safer 2-crop split</li>
-            </ul>
+
+          <!-- Right Column: Editorial Text & Read More -->
+          <div class="about-content-col pop-anim pop-right pop-delay-1">
+            <h2 class="about-gov-title" data-i18n-about="aboutMainTitle">About AgriCast AI</h2>
+            
+            <div class="about-accent-subtitle">
+              <span class="accent-bar"></span>
+              <h3 data-i18n-about="aboutSubtitle">Brief Overview of the AgriCast AI Portal</h3>
+            </div>
+
+            <p class="about-italic-quote" data-i18n-about="aboutQuote">
+              Unleashing the power of artificial intelligence in the hands of farmers to get price advisories, monsoon risk forecasts, and market intelligence before sowing!
+            </p>
+
+            <div class="about-body-text">
+              <p data-i18n-about="aboutP1">
+                Millions of farming families across India face sudden post-harvest mandi price drops and unexpected climate shifts due to lack of advance market visibility. AgriCast AI connects growers directly with multi-model predictive machine learning, real-time Open-Meteo satellite weather telemetry, and 5+ years of verified APMC mandi arrival records across 10 major crops and 5 agricultural regions.
+              </p>
+              <p data-i18n-about="aboutP2">
+                By forecasting 3 to 12 months ahead and matching crops to local soil health and water availability, AgriCast AI empowers farmers to secure optimal profit per acre and hedge against unforeseen climate and price volatility.
+              </p>
+            </div>
+
+            <!-- Read More / Expandable Details Section -->
+            <div id="about-expanded-details" class="about-expanded-details" style="display: none;">
+              <div class="about-features-grid">
+                <div class="about-feat-card">
+                  <div class="about-feat-icon">&#128200;</div>
+                  <div>
+                    <strong data-i18n-about="feat1Title">Multi-Model Price Forecasting</strong>
+                    <p data-i18n-about="feat1Desc">Combines Random Forest, Gradient Boosting, and Time-Series models with dynamic confidence intervals.</p>
+                  </div>
+                </div>
+                <div class="about-feat-card">
+                  <div class="about-feat-icon">&#9925;&#65039;</div>
+                  <div>
+                    <strong data-i18n-about="feat2Title">Real-Time Open-Meteo Weather</strong>
+                    <p data-i18n-about="feat2Desc">Hourly satellite telemetry, temperature anomalies, and 30-day rain anomalies mapped to local APMC mandis.</p>
+                  </div>
+                </div>
+                <div class="about-feat-card">
+                  <div class="about-feat-icon">&#128176;</div>
+                  <div>
+                    <strong data-i18n-about="feat3Title">MSP Safety &amp; Profit Optimization</strong>
+                    <p data-i18n-about="feat3Desc">Automatic downside risk checks against official Minimum Support Prices with net profit per acre calculation.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="about-action-row">
+              <button type="button" class="btn-readmore" id="btn-about-readmore">
+                <span id="readmore-text" data-i18n-about="readMoreBtn">Read More</span>
+              </button>
+              <button type="button" class="btn-open-dashboard" id="btn-about-dashboard">
+                <span data-i18n-nav="enterDashboard">Open Kisan Dashboard</span> &rarr;
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -510,6 +654,26 @@
                   <span data-i18n="fcSelectRegion">Select Region</span>
                   <select id="sim-region"></select>
                 </label>
+
+                <!-- LIVE REAL-TIME WEATHER TELEMETRY FOR SELECTED LOCATION -->
+                <div class="live-weather-card" id="sim-live-weather-box" style="background: rgba(22, 163, 74, 0.08); border: 1px solid rgba(22, 163, 74, 0.25); border-radius: 8px; padding: 10px 12px; margin: 4px 0 8px 0;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
+                    <span style="font-size:0.75rem; font-weight:700; color:#15803d; display:flex; align-items:center; gap:5px;">
+                      <span class="pulse-dot" style="width:6px; height:6px;"></span>
+                      <span>LIVE METEO TELEMETRY</span>
+                    </span>
+                    <span class="pill pill-good" style="font-size:0.72rem; padding:1px 6px;" id="sim-live-hub">Loading...</span>
+                  </div>
+                  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:0.84rem;">
+                    <div><span class="muted">Live Temp:</span> <strong id="sim-live-temp">--°C</strong></div>
+                    <div><span class="muted">Live Rain:</span> <strong id="sim-live-rain">-- mm</strong></div>
+                    <div><span class="muted">Humidity:</span> <strong id="sim-live-hum">--%</strong></div>
+                    <div><span class="muted">Anomaly:</span> <strong id="sim-live-anomaly" style="color:#d97706;">--</strong></div>
+                  </div>
+                  <button type="button" class="btn-sm" id="apply-live-weather-btn" style="width:100%; margin-top:8px; background:#16a34a; color:#fff; border:none; padding:6px; border-radius:6px; font-weight:600; cursor:pointer;" title="Apply this location's actual real-time temperature and rainfall anomalies to the simulator">
+                    ⚡ Apply Live Weather to Simulator
+                  </button>
+                </div>
                 <label class="field">
                   <span data-i18n="lblMonth">When Will You Sow?</span>
                   <select id="sim-month"></select>
@@ -672,6 +836,50 @@
             </div>
           </div>
 
+          <div class="card" style="margin-top:20px; border-left: 4px solid #16a34a;">
+            <div class="card-header-inline">
+              <div>
+                <h3 style="display:flex; align-items:center; gap:8px;">
+                  <span>&#128225;</span>
+                  <span data-i18n="liveSyncTitle">Live Real-Time Data Feeds (Weather &amp; Mandi)</span>
+                  <span class="pill pill-good" id="live-feed-badge">Active</span>
+                </h3>
+                <p class="muted" data-i18n="liveSyncSub">Real-time satellite &amp; station weather observations from Open-Meteo API + live wholesale mandi rates.</p>
+              </div>
+              <button type="button" class="btn btn-primary" id="sync-live-data-btn">
+                &#9889; <span data-i18n="btnSyncNow">Fetch Live Data Now</span>
+              </button>
+            </div>
+            <div class="stack" style="margin-top:12px;">
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;" id="live-weather-chips">
+                <div class="glass-stat" style="padding:10px 14px; text-align:left;">
+                  <small class="muted">&#127777;&#65039; North Plains (Punjab/Delhi)</small>
+                  <strong style="display:block; font-size:1.05rem;" id="live-temp-north">Loading live...</strong>
+                </div>
+                <div class="glass-stat" style="padding:10px 14px; text-align:left;">
+                  <small class="muted">&#127777;&#65039; Central Plateau (MP)</small>
+                  <strong style="display:block; font-size:1.05rem;" id="live-temp-central">Loading live...</strong>
+                </div>
+                <div class="glass-stat" style="padding:10px 14px; text-align:left;">
+                  <small class="muted">&#127777;&#65039; Western Belt (Gujarat)</small>
+                  <strong style="display:block; font-size:1.05rem;" id="live-temp-west">Loading live...</strong>
+                </div>
+                <div class="glass-stat" style="padding:10px 14px; text-align:left;">
+                  <small class="muted">&#127777;&#65039; Southern Basin (Karnataka)</small>
+                  <strong style="display:block; font-size:1.05rem;" id="live-temp-south">Loading live...</strong>
+                </div>
+                <div class="glass-stat" style="padding:10px 14px; text-align:left;">
+                  <small class="muted">&#127777;&#65039; Eastern Delta (West Bengal)</small>
+                  <strong style="display:block; font-size:1.05rem;" id="live-temp-east">Loading live...</strong>
+                </div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:8px;">
+                <input type="text" id="agmark-api-key" placeholder="Optional data.gov.in Agmarknet API key for direct APMC stream" style="flex:1; min-width:260px; padding:7px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.9rem;" />
+                <span id="live-sync-status" class="muted" style="font-size:0.9rem;"></span>
+              </div>
+            </div>
+          </div>
+
           <div class="card" style="margin-top:20px;">
             <div class="card-header">
               <h3 data-i18n="csvTitle">Upload Your Own Mandi Price CSV (Optional)</h3>
@@ -732,7 +940,7 @@
     </div>
   </div>
 
-  <script src="/static/i18n.js"></script>
-  <script src="/static/app.js"></script>
+  <script src="/static/i18n.js?v=1.5"></script>
+  <script src="/static/app.js?v=1.5"></script>
 </body>
 </html>
