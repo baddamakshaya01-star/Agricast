@@ -1324,8 +1324,8 @@ async function init() {
   initUploadHandlers();
   initLiveSyncHandlers();
 
-  await refreshHeaderBadges();
-  await Promise.all([runAdvisor(), runForecast(), runSimulation()]);
+  refreshHeaderBadges();
+  Promise.all([runAdvisor(), runForecast(), runSimulation()]).catch((e) => console.error("Initial load:", e));
 }
 
 window.addEventListener("DOMContentLoaded", () => {

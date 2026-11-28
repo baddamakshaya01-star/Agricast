@@ -16,6 +16,14 @@ def main() -> None:
     args = parser.parse_args()
 
     df = load_market_data()
+    # Pre-warm ML forecast cache for default crop & region so first load is instant
+    try:
+        from src.forecaster import generate_price_forecast
+        generate_price_forecast(df, "Wheat", "North Plains", horizon=6, sowing_month=11)
+        generate_price_forecast(df, "Wheat", "North Plains", horizon=12, sowing_month=11)
+    except Exception as _e:
+        pass
+
     server = run_server(host=args.host, port=args.port)
     print(f"AgriCast AI ready with {len(df)} historical records.")
     print(f"Open dashboard in browser: http://{args.host}:{args.port}")
